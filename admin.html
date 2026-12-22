@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>出題後台 — ColorMatch Studio 色票挑戰設定</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./admin.html" class="brand">
+        <span class="brand-dot"></span>
+        <span>ColorMatch Studio · 出題後台</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="btn" id="btnExportJson" title="將所有色票備份成 JSON 檔">📤 匯出備份</button>
+        <button class="btn" id="btnImportJson" title="從 JSON 備份檔還原色票">📥 匯入</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+        <button class="btn btn-icon" id="btnTheme" title="切換深淺色">🌙</button>
+        <a href="./index.html" class="btn btn-primary">🎮 前往玩家畫面</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-shell">
+    <!-- Left Column: Hex Color Challenge Creator / Editor -->
+    <section class="card admin-panel">
+      <h2 id="formHeading">🎨 新增挑戰色票（色號設定）</h2>
+
+      <div class="live-swatch-preview" id="livePreview" style="background:#889BC9;color:#FFFFFF;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;font-weight:700;opacity:0.88;" id="previewSeason">🌊 冷夏 Cool Summer</span>
+          <span style="font-family:monospace;font-weight:800;font-size:15px;" id="previewHexText">#889BC9</span>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:800;" id="previewNameText">長春花藍 Periwinkle</div>
+          <div style="font-size:11.5px;opacity:0.86;" id="previewRgbText">RGB 136, 155, 201 · HSB 222°, 32%, 79%</div>
+        </div>
+      </div>
+
+      <form id="challengeForm" autocomplete="off">
+        <input type="hidden" id="editingId" value="" />
+
+        <div class="field">
+          <label for="hexInput">目標色號（HEX 色碼，例如 #889BC9）*</label>
+          <div class="hex-input-row">
+            <div class="hex-picker-wrap" title="也可點此輔助選色">
+              <input type="color" id="colorPicker" value="#889BC9" />
+            </div>
+            <input
+              type="text"
+              id="hexInput"
+              class="input input-mono"
+              value="#889BC9"
+              maxlength="7"
+              placeholder="#RRGGBB"
+              required
+            />
+          </div>
+          <div id="hexError" style="color:var(--danger);font-size:12px;margin-top:5px;display:none;"></div>
+          <div class="quick-hex-row" id="quickHexRow" title="快速套用靈感色號"></div>
+        </div>
+
+        <div class="field">
+          <label for="nameInput">挑戰名稱（留空將自動依色號命名）</label>
+          <input type="text" id="nameInput" class="input" placeholder="例如：莫蘭迪霧藍、焦糖奶茶..." maxlength="32" />
+        </div>
+
+        <div class="field">
+          <label for="descInput">給玩家的提示或說明（選填，建議簡短讓 QR 更精簡）</label>
+          <input type="text" id="descInput" class="input" placeholder="例如：試著加一點點黃赭讓色調更柔和" maxlength="60" />
+        </div>
+
+        <div class="field">
+          <label for="palettePreset">提供給玩家的顏料盤組別</label>
+          <select id="palettePreset" class="input">
+            <option value="standard">標準工作室 9 色（通用全色域）</option>
+            <option value="earth">復古油畫 9 色（大地暖色調）</option>
+            <option value="pastel">柔和莫蘭迪 9 色（低飽和質感色）</option>
+            <option value="custom">自訂 9 色顏料（輸入色號）</option>
+          </select>
+          <div id="customPaletteWrap" style="display:none;">
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">自訂 9 顆顏料的 HEX 色號（建議最後兩顆保留白與黑）：</div>
+            <div class="custom-palette-grid" id="customPaletteGrid"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" id="showHexCheck" />
+            <span>向玩家顯示目標色號 HEX（取消勾選則隱藏色號更有挑戰性）</span>
+          </label>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:16px;">
+          <button type="submit" class="btn btn-primary btn-lg" id="btnSaveChallenge" style="flex:1;">✨ 建立色票並產生 QR Code</button>
+          <button type="button" class="btn" id="btnCancelEdit" style="display:none;">取消編輯</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right Column: Hosting Status & Challenge List -->
+    <section>
+      <div class="lan-banner" id="hostBanner"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:19px;font-weight:800;">📋 我的挑戰色票清單（<span id="challengeCount">0</span>）</h2>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">色票已儲存在此瀏覽器，點「分享 QR Code」即可讓全球玩家掃碼挑戰</div>
+        </div>
+        <button class="btn" id="btnBaseUrlModal">🌐 自訂分享網址</button>
+      </div>
+
+      <div class="challenge-list" id="challengeList"></div>
+    </section>
+  </main>
+
+  <!-- QR Code Share Modal -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📱 分享挑戰 QR Code</h2>
+        <button class="btn btn-icon" data-close="qrModal">✕</button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);">
+        <div id="qrSwatchChip" style="width:44px;height:44px;border-radius:12px;flex-shrink:0;box-shadow:0 3px 8px rgba(0,0,0,0.15);"></div>
+        <div style="min-width:0;">
+          <div id="qrChName" style="font-weight:800;font-size:15px;"></div>
+          <div id="qrChHex" style="font-family:monospace;font-size:12.5px;color:var(--muted);font-weight:700;"></div>
+        </div>
+      </div>
+
+      <div class="qr-preview-box">
+        <div class="qr-svg-frame" id="qrSvgContainer"></div>
+        <div style="font-size:12px;color:var(--muted);text-align:center;" id="qrScanHint">
+          📱 讓其他玩家用手機相機掃描上方 QR Code 即可直接挑戰！
+        </div>
+        <div class="url-copy-row">
+          <input type="text" id="qrUrlInput" class="input input-mono" style="font-size:12px;" readonly />
+          <button class="btn btn-primary" id="btnCopyQrUrl">📋 複製</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-primary btn-lg" id="btnDownloadPoster">🖼️ 下載挑戰圖卡 PNG</button>
+        <button class="btn btn-lg" id="btnDownloadQrPng">⬇️ 下載純 QR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Base URL Override Modal -->
+  <div class="modal-backdrop" id="baseUrlModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🌐 自訂 QR Code 分享網址</h2>
+        <button class="btn btn-icon" data-close="baseUrlModal">✕</button>
+      </div>
+      <div class="field">
+        <label for="customBaseInput">GitHub Pages 公開網址（留空會自動偵測目前網頁網址）</label>
+        <input type="text" id="customBaseInput" class="input" placeholder="例如 https://你的帳號.github.io/color-match/" />
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;">
+          💡 上傳到 GitHub Pages 並直接透過 <code>https://你的帳號.github.io/專案名/admin.html</code> 開啟後台時，這裡留空即可自動產生正確的公開網址！
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn" id="btnResetBaseUrl">恢復自動偵測</button>
+        <button class="btn btn-primary" id="btnSaveBaseUrl">💾 儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./js/color-engine.js"></script>
+  <script src="./js/qrcode.js"></script>
+  <script src="./js/admin.js"></script>
+</body>
+</html>
