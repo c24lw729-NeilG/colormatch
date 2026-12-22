@@ -308,13 +308,10 @@
     badge.textContent = challenge.showHexToPlayer ? challenge.hex : '目標色票';
 
     $('targetName').textContent = challenge.name || '神秘調色挑戰';
-    $('targetDesc').textContent =
-      challenge.description || '點擊下方顏料擠到調色盤上，用畫刀攪拌均勻後提交！';
     document.title = `${challenge.name || '調色挑戰'} — ColorMatch Studio`;
 
     const best = getBestScore(challenge.hex);
     $('statBest').textContent = best ? `🏆 ${best}%` : '🏆 --%';
-    $('statMode').textContent = challenge.fromQr ? '📱 QR 專屬挑戰' : '🎨 示範挑戰色票';
 
     renderPalette();
     state.dish.setUniformState(null, 0);
