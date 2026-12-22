@@ -261,7 +261,7 @@
     state.sound.playChime(accuracy >= 90);
     saveToLocalSwatchBook(mixedHex, recipe);
     const best = saveBestScore(targetHex, accuracy);
-    $('statBest').textContent = `🏆 我的最佳 ${best}%`;
+    $('statBest').textContent = `🏆 ${best}%`;
 
     const tHalf = $('resTargetHalf');
     tHalf.style.background = targetHex;
@@ -313,7 +313,7 @@
     document.title = `${challenge.name || '調色挑戰'} — ColorMatch Studio`;
 
     const best = getBestScore(challenge.hex);
-    $('statBest').textContent = best ? `🏆 我的最佳 ${best}%` : '🏆 我的最佳 --%';
+    $('statBest').textContent = best ? `🏆 ${best}%` : '🏆 --%';
     $('statMode').textContent = challenge.fromQr ? '📱 QR 專屬挑戰' : '🎨 示範挑戰色票';
 
     renderPalette();

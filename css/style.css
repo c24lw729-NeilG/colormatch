@@ -158,14 +158,34 @@ a {
   font-size: 15px;
 }
 
-/* Player Container */
-.play-shell {
-  max-width: 620px;
-  margin: 0 auto;
-  padding: 18px 16px 40px;
+/* Player Container — Single-Screen App Layout (Zero Scroll!) */
+body.play-page {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  overflow: hidden;
+}
+
+body.play-page .topbar {
+  flex-shrink: 0;
+}
+
+body.play-page .topbar-inner {
+  padding: 8px 14px;
+}
+
+.play-shell {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .card {
@@ -177,98 +197,141 @@ a {
 
 /* Target Swatch Card */
 .target-card {
-  padding: 14px;
+  flex-shrink: 0;
+  padding: 10px 12px;
   display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 16px;
+  grid-template-columns: 82px 1fr;
+  gap: 12px;
   align-items: center;
 }
 
 .target-swatch-box {
-  width: 112px;
-  height: 92px;
-  border-radius: 16px;
+  width: 82px;
+  height: 64px;
+  border-radius: 14px;
   position: relative;
-  box-shadow: inset 0 2px 6px rgba(255,255,255,0.28), inset 0 -4px 10px rgba(0,0,0,0.12), 0 6px 16px rgba(0,0,0,0.12);
+  box-shadow: inset 0 2px 6px rgba(255,255,255,0.28), inset 0 -4px 10px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.12);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 8px;
+  padding: 5px;
   overflow: hidden;
 }
 
 .target-swatch-badge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 2px 6px;
   border-radius: 999px;
   backdrop-filter: blur(6px);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.target-meta {
+  min-width: 0;
+}
+
+.target-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .target-meta h1 {
-  margin: 0 0 4px;
-  font-size: 20px;
+  margin: 0;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .target-desc {
-  margin: 0 0 8px;
-  font-size: 13px;
+  margin: 3px 0 0;
+  font-size: 12px;
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .target-stats-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+  margin-top: 5px;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--muted);
+  flex-shrink: 0;
 }
 
 .pill-strong {
   color: var(--text);
 }
 
-/* Mixing Dish */
+/* Mixing Dish — Flexes to fill exact remaining viewport height */
 .dish-card {
+  flex: 1 1 0;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   position: relative;
 }
 
 .dish-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: 12.5px;
+}
+
+.dish-status-text {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cap-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .capacity-bar-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  flex-shrink: 0;
 }
 
 .capacity-track {
-  width: 90px;
-  height: 7px;
+  width: 68px;
+  height: 6px;
   background: var(--border);
   border-radius: 999px;
   overflow: hidden;
@@ -286,34 +349,39 @@ a {
 }
 
 .dish-canvas-wrap {
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
   position: relative;
   user-select: none;
   touch-action: none;
   cursor: crosshair;
   line-height: 0;
+  overflow: hidden;
 }
 
 .dish-actions {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: auto auto 1fr 1.25fr;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: 6px;
+  padding: 8px 10px;
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
 
-/* Paint Palette Grid */
+/* Paint Palette Grid — Always pinned in view */
 .palette-card {
-  padding: 14px;
+  flex-shrink: 0;
+  padding: 9px 10px;
 }
 
 .palette-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 12.5px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
   color: var(--muted);
   font-weight: 600;
 }
@@ -321,20 +389,20 @@ a {
 .palette-grid {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
-  gap: 6px;
+  gap: 4px;
 }
 
 .paint-btn {
   position: relative;
   border: none;
   background: transparent;
-  padding: 4px 2px;
+  padding: 2px 1px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  border-radius: 12px;
+  gap: 2px;
+  border-radius: 10px;
   transition: transform 0.14s ease, background 0.15s ease;
   font-family: inherit;
 }
@@ -354,19 +422,19 @@ a {
 }
 
 .paint-dollop-img {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   display: block;
   pointer-events: none;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.16));
 }
 
 .paint-label {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--muted);
   font-weight: 600;
   text-align: center;
-  max-width: 58px;
+  max-width: 56px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -905,23 +973,104 @@ a {
 }
 
 @media (max-width: 560px) {
-  .palette-grid {
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
+  .hide-xs {
+    display: none;
   }
-  .paint-dollop-img {
-    width: 46px;
-    height: 46px;
+  .hide-mobile-stats {
+    display: none;
+  }
+  body.play-page .brand {
+    font-size: 15.5px;
+    gap: 7px;
+  }
+  body.play-page .brand-dot {
+    width: 22px;
+    height: 22px;
+  }
+  body.play-page .btn-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+  body.play-page .btn-compact {
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+  .play-shell {
+    padding: 7px 9px max(8px, env(safe-area-inset-bottom));
+    gap: 7px;
   }
   .target-card {
-    grid-template-columns: 88px 1fr;
-    gap: 12px;
+    padding: 8px 10px;
+    grid-template-columns: 62px 1fr;
+    gap: 10px;
+    border-radius: 16px;
   }
   .target-swatch-box {
-    width: 88px;
-    height: 82px;
+    width: 62px;
+    height: 48px;
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .target-swatch-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+  .target-meta h1 {
+    font-size: 15px;
+  }
+  .dish-card {
+    border-radius: 16px;
+  }
+  .dish-header {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .capacity-track {
+    width: 52px;
   }
   .dish-actions {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 38px 38px 1fr 1.25fr;
+    gap: 6px;
+    padding: 7px 8px;
+  }
+  .dish-actions .btn {
+    padding: 8px 8px;
+    font-size: 13px;
+  }
+  .dish-actions .dish-icon-btn {
+    padding: 0;
+    width: 38px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .palette-card {
+    padding: 7px 8px;
+    border-radius: 16px;
+  }
+  .palette-title-row {
+    display: none;
+  }
+  .palette-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px 4px;
+  }
+  .paint-dollop-img {
+    width: 40px;
+    height: 40px;
+  }
+  .paint-label {
+    font-size: 9.5px;
+  }
+}
+
+@media (max-height: 520px) {
+  body.play-page {
+    height: auto;
+    overflow: auto;
+  }
+  .dish-card {
+    min-height: 220px;
   }
 }

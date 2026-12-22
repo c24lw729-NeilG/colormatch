@@ -270,20 +270,38 @@
     }
 
     resize() {
-      const rect = this.canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(280, Math.floor(rect.width));
-      const h = Math.max(240, Math.min(350, Math.floor(w * 0.68)));
+      const parent = this.canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const w = Math.max(240, Math.floor(rect.width));
+      const measuredH = Math.floor(rect.height);
+      const h = measuredH >= 130 ? measuredH : Math.max(180, Math.min(340, Math.floor(w * 0.62)));
+      if (w === this.width && h === this.height && this.canvas.width === Math.floor(w * this.dpr)) return;
+      const prevCx = this.width / 2;
+      const prevCy = this.height / 2;
       this.width = w;
       this.height = h;
       this.canvas.width = Math.floor(w * this.dpr);
       this.canvas.height = Math.floor(h * this.dpr);
       this.canvas.style.width = w + 'px';
       this.canvas.style.height = h + 'px';
+
+      // Keep existing blobs centered on resize
+      const dx = this.width / 2 - prevCx;
+      const dy = this.height / 2 - prevCy;
+      for (const b of this.blobs) {
+        b.x += dx;
+        b.y += dy;
+      }
     }
 
     _bindEvents() {
       this._onResize = () => this.resize();
       window.addEventListener('resize', this._onResize);
+      if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+        this._ro = new ResizeObserver(() => this.resize());
+        this._ro.observe(this.canvas.parentElement);
+      }
 
       const getPos = (e) => {
         const rect = this.canvas.getBoundingClientRect();
@@ -777,6 +795,7 @@
 
     destroy() {
       if (this._raf) cancelAnimationFrame(this._raf);
+      if (this._ro) this._ro.disconnect();
       window.removeEventListener('resize', this._onResize);
     }
   }

@@ -6,18 +6,18 @@
   <title>ColorMatch Studio — 調色挑戰</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body>
+<body class="play-page">
   <header class="topbar">
     <div class="topbar-inner">
       <a href="./" class="brand">
         <span class="brand-dot"></span>
-        <span>ColorMatch Studio</span>
+        <span>ColorMatch</span>
       </a>
       <div class="topbar-actions">
-        <button class="btn" id="btnSwatchBook">🎨 色票本 (<span id="swatchCount">0</span>)</button>
+        <button class="btn btn-compact" id="btnSwatchBook" title="我的色票本">🎨 <span class="hide-xs">色票本 </span>(<span id="swatchCount">0</span>)</button>
         <button class="btn btn-icon" id="btnSound" title="音效開關">🔊</button>
         <button class="btn btn-icon" id="btnTheme" title="切換深淺色">🌙</button>
-        <a href="./admin.html" class="btn" id="btnAdminLink">⚙️ 出題後台</a>
+        <a href="./admin.html" class="btn btn-compact" id="btnAdminLink" title="出題後台">⚙️<span class="hide-xs"> 出題後台</span></a>
       </div>
     </div>
   </header>
@@ -29,11 +29,13 @@
         <span class="target-swatch-badge" id="targetHexBadge">目標色票</span>
       </div>
       <div class="target-meta">
-        <h1 id="targetName">載入中...</h1>
+        <div class="target-title-row">
+          <h1 id="targetName">載入中...</h1>
+          <span class="pill pill-strong" id="statBest">🏆 --%</span>
+        </div>
         <p class="target-desc" id="targetDesc">請擠出下方顏料並用畫刀攪拌均勻，調出最接近目標的顏色！</p>
-        <div class="target-stats-row">
+        <div class="target-stats-row hide-mobile-stats">
           <span class="pill" id="statMode">🎨 調色挑戰</span>
-          <span class="pill pill-strong" id="statBest">🏆 我的最佳 --%</span>
         </div>
       </div>
     </section>
@@ -41,9 +43,9 @@
     <!-- Mixing Dish -->
     <section class="card dish-card">
       <div class="dish-header">
-        <span id="dishStatusText" style="font-weight:700;">調色盤</span>
+        <span id="dishStatusText" class="dish-status-text">調色盤</span>
         <div class="capacity-bar-wrap">
-          <span style="font-size:12px;color:var(--muted);font-weight:700;">顏料容量 <strong id="unitCountLabel">0 / 10</strong></span>
+          <span class="cap-label"><strong id="unitCountLabel">0 / 10</strong></span>
           <div class="capacity-track">
             <div class="capacity-fill" id="capacityFill" style="width:0%;"></div>
           </div>
@@ -53,8 +55,8 @@
         <canvas id="paintCanvas"></canvas>
       </div>
       <div class="dish-actions">
-        <button class="btn" id="btnUndo" disabled>↩ 復原</button>
-        <button class="btn btn-danger" id="btnClear" disabled>🗑 清空</button>
+        <button class="btn dish-icon-btn" id="btnUndo" title="復原" disabled>↩<span class="hide-xs"> 復原</span></button>
+        <button class="btn btn-danger dish-icon-btn" id="btnClear" title="清空" disabled>🗑<span class="hide-xs"> 清空</span></button>
         <button class="btn" id="btnTossHalf" disabled>½ 倒掉一半</button>
         <button class="btn btn-primary" id="btnSubmit" disabled>✨ 完成調色！</button>
       </div>
@@ -64,7 +66,7 @@
     <section class="card palette-card">
       <div class="palette-title-row">
         <span id="paletteLabel">點擊顏料擠到盤中（最多 10 份）</span>
-        <span>支援「倒掉一半」微調比例</span>
+        <span class="hide-xs">支援「倒掉一半」微調比例</span>
       </div>
       <div class="palette-grid" id="paletteGrid"></div>
     </section>
