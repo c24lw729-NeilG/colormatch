@@ -67,12 +67,12 @@
     </section>
   </main>
 
-  <!-- Result Modal -->
-  <div class="modal-backdrop" id="resultModal">
+  <!-- Result Modal (Locked: cannot dismiss back to modify submitted paint) -->
+  <div class="modal-backdrop" id="resultModal" data-locked="true">
     <div class="modal">
       <div class="modal-head">
         <h2>🎨 調色結果揭曉</h2>
-        <button class="btn btn-icon" data-close="resultModal">✕</button>
+        <span class="pill" style="font-size:11px;">🔒 已鎖定交卷</span>
       </div>
       <div class="compare-split">
         <div class="compare-half" id="resTargetHalf">
@@ -105,7 +105,7 @@
         <button class="btn btn-primary btn-lg" id="btnDownloadScoreCard">🖼️ 下載成績圖卡</button>
         <button class="btn btn-lg" id="btnCopyShare">📋 複製成績文字</button>
       </div>
-      <button class="btn btn-lg" id="btnPlayAgain" style="width:100%;margin-top:8px;">🔄 再挑戰一次</button>
+      <button class="btn btn-lg" id="btnPlayAgain" style="width:100%;margin-top:8px;">🔄 清空重玩新一局</button>
     </div>
   </div>
 

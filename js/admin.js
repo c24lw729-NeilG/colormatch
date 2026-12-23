@@ -4,6 +4,8 @@
   const CE = window.ColorEngine;
   const QR = window.QRCodeGen;
 
+  const DEFAULT_PASSCODE = '0308';
+  const SS_UNLOCKED = 'cms_admin_unlocked_v1';
   const LS_CHALLENGES = 'cms_gh_challenges_v1';
   const LS_BASE_URL = 'cms_gh_base_url_v1';
   const LS_THEME = 'cms_theme_v1';
@@ -19,7 +21,6 @@
       id: 'sample1',
       hex: '#889BC9',
       name: '長春花藍 Periwinkle',
-      description: '用藍色、紫色與白色調出柔和的霧感藍紫！',
       showHexToPlayer: false,
       palettePreset: 'standard',
       customPalette: [],
@@ -29,7 +30,6 @@
       id: 'sample2',
       hex: '#C88A92',
       name: '乾燥玫瑰 Dusty Rose',
-      description: '溫柔的莫蘭迪玫瑰粉，可加一點點黑降低彩度',
       showHexToPlayer: false,
       palettePreset: 'standard',
       customPalette: [],
@@ -63,6 +63,44 @@
   function openModal(id) { $(id).classList.add('open'); }
   function closeModal(id) { $(id).classList.remove('open'); }
 
+  // ===== Passcode Gate (0308) =====
+  function setupPasscodeGate() {
+    const overlay = $('adminLockOverlay');
+    const lockCard = $('lockCard');
+    const pinInput = $('pinInput');
+    const pinError = $('pinError');
+
+    if (sessionStorage.getItem(SS_UNLOCKED) === '1') {
+      overlay.classList.add('unlocked');
+    }
+
+    $('lockForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (pinInput.value.trim() === DEFAULT_PASSCODE) {
+        sessionStorage.setItem(SS_UNLOCKED, '1');
+        overlay.classList.add('unlocked');
+        pinInput.value = '';
+        pinError.textContent = '';
+        showToast('驗證成功，歡迎進入後台！');
+      } else {
+        pinError.textContent = '密碼錯誤，請重新輸入';
+        pinInput.value = '';
+        pinInput.focus();
+        lockCard.classList.remove('shake');
+        void lockCard.offsetWidth;
+        lockCard.classList.add('shake');
+      }
+    });
+
+    $('btnLockAdmin').addEventListener('click', () => {
+      sessionStorage.removeItem(SS_UNLOCKED);
+      overlay.classList.remove('unlocked');
+      pinInput.value = '';
+      pinError.textContent = '';
+      setTimeout(() => pinInput.focus(), 50);
+    });
+  }
+
   function loadChallenges() {
     try {
       const raw = localStorage.getItem(LS_CHALLENGES);
@@ -86,10 +124,8 @@
   }
 
   function getAutoBaseUrl() {
-    // Automatically resolves https://user.github.io/repo/ from .../admin.html
     try {
-      const u = new URL('./', window.location.href);
-      return u.href;
+      return new URL('./', window.location.href).href;
     } catch {
       return window.location.origin + '/';
     }
@@ -105,7 +141,6 @@
     const p = new URLSearchParams();
     p.set('c', ch.hex.replace('#', ''));
     if (ch.name) p.set('n', ch.name);
-    if (ch.description) p.set('d', ch.description);
     if (ch.showHexToPlayer) p.set('h', '1');
     if (ch.palettePreset === 'earth') p.set('p', 'e');
     else if (ch.palettePreset === 'pastel') p.set('p', 'm');
@@ -113,25 +148,19 @@
       p.set('p', ch.customPalette.map((x) => x.replace('#', '')).join(','));
     }
 
-    if (useRelative) {
-      return `./index.html?${p.toString()}`;
-    }
+    if (useRelative) return `./index.html?${p.toString()}`;
     const base = getEffectiveBaseUrl();
-    // If opened locally via file://, point to index.html; on https/http point to clean directory root
-    if (base.startsWith('file://')) {
-      return `${base}index.html?${p.toString()}`;
-    }
+    if (base.startsWith('file://')) return `${base}index.html?${p.toString()}`;
     return `${base}?${p.toString()}`;
   }
 
   function renderHostBanner() {
     const banner = $('hostBanner');
     const base = getEffectiveBaseUrl();
-    const isPublicHttps = /^https:\/\//i.test(base);
-    if (isPublicHttps) {
+    if (/^https:\/\//i.test(base)) {
       banner.innerHTML = `✅ <strong>公開分享已就緒！</strong>目前分享網址為 <code>${escapeHtml(base)}</code>，產生的 QR Code 全球任何手機都能直接掃描挑戰！`;
     } else {
-      banner.innerHTML = `🚀 <strong>GitHub Pages 免後端版</strong>：目前網址為 <code>${escapeHtml(base)}</code>。上傳到 GitHub Pages 並從公開網址開啟本頁後，所有 QR Code 會<strong>自動切換成公開網址</strong>！`;
+      banner.innerHTML = `🚀 <strong>GitHub Pages 純靜態版</strong>：目前網址為 <code>${escapeHtml(base)}</code>。上傳到 GitHub Pages 後從公開網址開啟，QR Code 會自動帶入公開網址！`;
     }
   }
 
@@ -173,10 +202,7 @@
       const h = CE.normalizeHex(vals[i]) || defaults[i];
       const item = document.createElement('div');
       item.className = 'custom-pal-item';
-      item.innerHTML = `
-        <input type="color" value="${h}" />
-        <input type="text" value="${h}" maxlength="7" />
-      `;
+      item.innerHTML = `<input type="color" value="${h}" /><input type="text" value="${h}" maxlength="7" />`;
       const cp = item.querySelector('input[type="color"]');
       const tp = item.querySelector('input[type="text"]');
       cp.addEventListener('input', () => { tp.value = cp.value.toUpperCase(); });
@@ -223,7 +249,6 @@
     $('formHeading').textContent = `✏️ 編輯挑戰色票（${ch.hex}）`;
     $('hexInput').value = ch.hex;
     $('nameInput').value = ch.name;
-    $('descInput').value = ch.description || '';
     $('palettePreset').value = ch.palettePreset || 'standard';
     $('showHexCheck').checked = Boolean(ch.showHexToPlayer);
 
@@ -241,7 +266,6 @@
     $('editingId').value = '';
     $('formHeading').textContent = '🎨 新增挑戰色票（色號設定）';
     $('nameInput').value = '';
-    $('descInput').value = '';
     $('palettePreset').value = 'standard';
     $('customPaletteWrap').style.display = 'none';
     $('showHexCheck').checked = false;
@@ -288,10 +312,7 @@
           <div style="font-size:11.5px;opacity:0.88;">${season.icon} ${season.zh} ${season.en} · ${ch.showHexToPlayer ? '顯示色號' : '隱藏色號'}</div>
         </div>
         <div class="ch-card-body">
-          <div>
-            <h3 class="ch-card-title">${escapeHtml(ch.name)}</h3>
-            <p class="ch-card-desc">${escapeHtml(ch.description || '無額外提示說明')}</p>
-          </div>
+          <h3 class="ch-card-title">${escapeHtml(ch.name)}</h3>
           <div class="ch-card-actions">
             <button class="btn btn-primary" data-action="qr">📱 分享 QR Code</button>
             <a class="btn" href="${escapeHtml(playHref)}" target="_blank">🎮 試玩</a>
@@ -323,6 +344,8 @@
   }
 
   function init() {
+    setupPasscodeGate();
+
     if (localStorage.getItem(LS_THEME) === 'dark') {
       document.body.classList.add('dark');
       $('btnTheme').textContent = '☀️';
@@ -386,7 +409,6 @@
         id: editId || shortId(),
         hex,
         name,
-        description: $('descInput').value.trim(),
         palettePreset: $('palettePreset').value,
         customPalette: $('palettePreset').value === 'custom' ? readCustomPaletteInputs() : [],
         showHexToPlayer: $('showHexCheck').checked,
@@ -431,7 +453,6 @@
       showToast('已下載挑戰邀請圖卡 PNG！');
     });
 
-    // Base URL Settings Modal
     $('btnBaseUrlModal').addEventListener('click', () => {
       $('customBaseInput').value = localStorage.getItem(LS_BASE_URL) || '';
       openModal('baseUrlModal');
@@ -452,7 +473,6 @@
       showToast('已恢復自動偵測目前網址');
     });
 
-    // Export / Import JSON backup
     $('btnExportJson').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state.challenges, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -477,7 +497,6 @@
             id: x.id || shortId(),
             hex: CE.normalizeHex(x.hex),
             name: String(x.name || `挑戰色 ${x.hex}`),
-            description: String(x.description || ''),
             palettePreset: x.palettePreset || 'standard',
             customPalette: Array.isArray(x.customPalette) ? x.customPalette : [],
             showHexToPlayer: Boolean(x.showHexToPlayer),

@@ -7,6 +7,29 @@
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
+  <!-- Passcode Lock Overlay (Passcode: 0308) -->
+  <div class="lock-overlay" id="adminLockOverlay">
+    <div class="lock-card" id="lockCard">
+      <div class="lock-icon">🔐</div>
+      <h2>後台管理驗證</h2>
+      <p>請輸入後台密碼以管理挑戰色票與產生 QR Code</p>
+      <form id="lockForm" autocomplete="off">
+        <input
+          type="password"
+          id="pinInput"
+          class="input input-mono"
+          inputmode="numeric"
+          placeholder="請輸入後台密碼"
+          style="text-align:center;font-size:18px;letter-spacing:0.25em;margin-bottom:10px;"
+          autofocus
+          required
+        />
+        <div id="pinError" style="color:var(--danger);font-size:12.5px;min-height:18px;margin-bottom:8px;"></div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">🔓 進入後台</button>
+      </form>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <a href="./admin.html" class="brand">
@@ -14,11 +37,11 @@
         <span>ColorMatch Studio · 出題後台</span>
       </a>
       <div class="topbar-actions">
-        <button class="btn" id="btnExportJson" title="將所有色票備份成 JSON 檔">📤 匯出備份</button>
+        <button class="btn" id="btnExportJson" title="將所有色票備份成 JSON 檔">📤 匯出</button>
         <button class="btn" id="btnImportJson" title="從 JSON 備份檔還原色票">📥 匯入</button>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
         <button class="btn btn-icon" id="btnTheme" title="切換深淺色">🌙</button>
-        <a href="./index.html" class="btn btn-primary">🎮 前往玩家畫面</a>
+        <button class="btn" id="btnLockAdmin" title="鎖定後台">🔒 鎖定</button>
       </div>
     </div>
   </header>
@@ -63,13 +86,8 @@
         </div>
 
         <div class="field">
-          <label for="nameInput">挑戰名稱（留空將自動依色號命名）</label>
+          <label for="nameInput">色票名稱（留空將自動依色號命名）</label>
           <input type="text" id="nameInput" class="input" placeholder="例如：莫蘭迪霧藍、焦糖奶茶..." maxlength="32" />
-        </div>
-
-        <div class="field">
-          <label for="descInput">給玩家的提示或說明（選填，建議簡短讓 QR 更精簡）</label>
-          <input type="text" id="descInput" class="input" placeholder="例如：試著加一點點黃赭讓色調更柔和" maxlength="60" />
         </div>
 
         <div class="field">
@@ -100,14 +118,14 @@
       </form>
     </section>
 
-    <!-- Right Column: Hosting Status & Challenge List -->
+    <!-- Right Column: Challenge Swatch List -->
     <section>
       <div class="lan-banner" id="hostBanner"></div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <h2 style="margin:0;font-size:19px;font-weight:800;">📋 我的挑戰色票清單（<span id="challengeCount">0</span>）</h2>
-          <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">色票已儲存在此瀏覽器，點「分享 QR Code」即可讓全球玩家掃碼挑戰</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">點選任一色票的「分享 QR Code」即可讓全球玩家掃碼挑戰</div>
         </div>
         <button class="btn" id="btnBaseUrlModal">🌐 自訂分享網址</button>
       </div>
@@ -160,9 +178,6 @@
       <div class="field">
         <label for="customBaseInput">GitHub Pages 公開網址（留空會自動偵測目前網頁網址）</label>
         <input type="text" id="customBaseInput" class="input" placeholder="例如 https://你的帳號.github.io/color-match/" />
-        <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;">
-          💡 上傳到 GitHub Pages 並直接透過 <code>https://你的帳號.github.io/專案名/admin.html</code> 開啟後台時，這裡留空即可自動產生正確的公開網址！
-        </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
         <button class="btn" id="btnResetBaseUrl">恢復自動偵測</button>

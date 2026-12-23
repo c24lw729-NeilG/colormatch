@@ -16,6 +16,10 @@
     counts: {},
     history: [],
     maxUnits: 10,
+    // Toss half can only be used ONCE after adding paint & stirring; must add paint again to unlock next toss
+    tossAvailable: false,
+    // Once submitted, round is locked and player cannot close modal to modify their paint
+    locked: false,
     lastResult: null,
     dish: null,
     sound: new PC.SoundFX(),
@@ -28,7 +32,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
   }
 
   function openModal(id) { $(id).classList.add('open'); }
@@ -61,6 +65,7 @@
       counts: { ...state.counts },
       mixedHex: computeMixedHex(),
       units: totalUnits(),
+      tossAvailable: state.tossAvailable,
     });
     if (state.history.length > 40) state.history.shift();
   }
@@ -98,15 +103,19 @@
     const hasPaint = units > 0.001;
     const needsStir = state.dish ? state.dish.needsStir : false;
 
-    $('btnUndo').disabled = state.history.length === 0;
-    $('btnClear').disabled = !hasPaint;
-    $('btnTossHalf').disabled = !hasPaint || needsStir;
-    $('btnSubmit').disabled = !hasPaint || needsStir;
+    $('btnUndo').disabled = state.locked || state.history.length === 0;
+    $('btnClear').disabled = state.locked || !hasPaint;
+    $('btnTossHalf').disabled = state.locked || !hasPaint || needsStir || !state.tossAvailable;
+    $('btnSubmit').disabled = state.locked || !hasPaint || needsStir;
 
-    if (!hasPaint) {
-      $('dishStatusText').textContent = '調色盤（尚未加入顏料）';
+    if (state.locked) {
+      $('dishStatusText').textContent = '🔒 本局已完成並鎖定';
+    } else if (!hasPaint) {
+      $('dishStatusText').textContent = '調色紙（尚未加入顏料）';
     } else if (needsStir) {
-      $('dishStatusText').textContent = `🎨 攪拌中（${Math.round(state.dish.mixProgress * 100)}%）— 用畫刀拌勻`;
+      $('dishStatusText').textContent = `🎨 攪拌中（${Math.round(state.dish.mixProgress * 100)}%）— 用畫刀抹勻`;
+    } else if (!state.tossAvailable) {
+      $('dishStatusText').textContent = '✨ 已拌勻（再加顏料後可再次倒掉一半）';
     } else {
       $('dishStatusText').textContent = '✨ 顏料已拌勻，可微調或點選完成！';
     }
@@ -115,7 +124,7 @@
     state.palette.forEach((p) => {
       const btn = document.querySelector(`.paint-btn[data-pid="${p.id}"]`);
       if (!btn) return;
-      btn.disabled = isFull;
+      btn.disabled = state.locked || isFull;
       const badge = btn.querySelector('.paint-badge');
       const val = state.counts[p.id] || 0;
       if (val > 0.001) {
@@ -166,41 +175,46 @@
   }
 
   function onAddPaint(paint) {
+    if (state.locked) return;
     if (totalUnits() + 1 > state.maxUnits + 0.001) {
-      showToast('調色盤已滿！可先點「倒掉一半」騰出空間');
+      showToast('調色紙顏料已滿！可先點「倒掉一半」騰出空間');
       return;
     }
     saveSnapshot();
     state.counts[paint.id] = (state.counts[paint.id] || 0) + 1;
+    state.tossAvailable = true;
     state.dish.addPaintDollop(paint.hex, computeMixedHex(), totalUnits());
     updateControlsUI();
   }
 
   function onUndo() {
-    if (state.history.length === 0) return;
+    if (state.locked || state.history.length === 0) return;
     const snap = state.history.pop();
     state.counts = { ...snap.counts };
+    state.tossAvailable = Boolean(snap.tossAvailable);
     state.dish.setUniformState(snap.mixedHex, snap.units);
     updateControlsUI();
   }
 
   function onClear() {
-    if (totalUnits() <= 0) return;
+    if (state.locked || totalUnits() <= 0) return;
     saveSnapshot();
     state.counts = {};
+    state.tossAvailable = false;
     state.dish.setUniformState(null, 0);
     updateControlsUI();
   }
 
   function onTossHalf() {
-    if (totalUnits() <= 0 || state.dish.needsStir) return;
+    if (state.locked || totalUnits() <= 0 || state.dish.needsStir || !state.tossAvailable) return;
     saveSnapshot();
     Object.keys(state.counts).forEach((k) => {
       state.counts[k] = Math.round((state.counts[k] / 2) * 1000) / 1000;
       if (state.counts[k] < 0.01) delete state.counts[k];
     });
+    state.tossAvailable = false;
     state.dish.setUniformState(computeMixedHex(), totalUnits());
-    showToast('已倒掉一半顏料，可以繼續微調比例！');
+    showToast('已倒掉一半顏料！需再次添加顏料並拌勻才能再倒一次');
     updateControlsUI();
   }
 
@@ -242,8 +256,13 @@
   }
 
   function onSubmit() {
+    if (state.locked) return;
     const mixedHex = computeMixedHex();
     if (!mixedHex || state.dish.needsStir) return;
+
+    state.locked = true;
+    state.dish.setLocked(true);
+    updateControlsUI();
 
     const targetHex = state.challenge.hex;
     const { accuracy, deltaE } = CE.matchPercentage(targetHex, mixedHex);
@@ -288,7 +307,7 @@
       chips.appendChild(span);
     });
 
-    state.lastResult = { accuracy, tierText, targetHex, mixedHex, recipe, challengeName: state.challenge.name };
+    state.lastResult = { accuracy, deltaE, tierText, targetHex, mixedHex, recipe, challengeName: state.challenge.name };
     openModal('resultModal');
   }
 
@@ -298,6 +317,9 @@
     state.palette = CE.resolvePalette(challenge);
     state.counts = {};
     state.history = [];
+    state.tossAvailable = false;
+    state.locked = false;
+    state.dish.setLocked(false);
 
     const box = $('targetSwatchBox');
     box.style.background = challenge.hex;
@@ -340,7 +362,6 @@
     return {
       hex,
       name: (params.get('n') || params.get('name') || '').trim() || `${closest.zh} ${closest.en}`,
-      description: (params.get('d') || params.get('desc') || '').trim(),
       showHexToPlayer: params.get('h') === '1' || params.get('showHex') === '1',
       palettePreset,
       customPalette,
@@ -399,6 +420,9 @@
       closeModal('resultModal');
       state.counts = {};
       state.history = [];
+      state.tossAvailable = false;
+      state.locked = false;
+      state.dish.setLocked(false);
       state.dish.setUniformState(null, 0);
       updateControlsUI();
     });
@@ -454,18 +478,17 @@
     });
     document.querySelectorAll('.modal-backdrop').forEach((bd) => {
       bd.addEventListener('click', (e) => {
+        if (bd.dataset.locked === 'true') return;
         if (e.target === bd) bd.classList.remove('open');
       });
     });
 
-    // Priority 1: Challenge encoded in QR Code URL (?c=...)
     const fromUrl = parseChallengeFromUrl();
     if (fromUrl) {
       applyChallenge(fromUrl);
       return;
     }
 
-    // Priority 2: Latest saved challenge in admin localStorage (when creator previews locally)
     try {
       const saved = JSON.parse(localStorage.getItem(LS_ADMIN_LIST) || '[]');
       if (Array.isArray(saved) && saved.length > 0) {
@@ -474,11 +497,9 @@
       }
     } catch {}
 
-    // Priority 3: Built-in welcome swatch
     applyChallenge({
       hex: '#889BC9',
       name: '長春花藍 Periwinkle',
-      description: '試著用藍色、紫色與白色調出柔和的霧感藍紫色！（也可以點右上「出題後台」自訂色號出題）',
       showHexToPlayer: false,
       palettePreset: 'standard',
       maxUnits: 10,
