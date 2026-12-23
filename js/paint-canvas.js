@@ -240,68 +240,61 @@
   }
 
   /**
-   * Draw an organic horizontally-smeared impasto paint spread on palette paper
+   * Draw a smooth, creamy, glossy 3D spread of mixed acrylic paint (no harsh stripes)
    */
   function drawHorizontalPaintSpread(ctx, cx, cy, rx, ry, hex, phase) {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Soft paper contact shadow
+    // Soft contact shadow on palette paper
     ctx.save();
-    ctx.shadowColor = 'rgba(25, 28, 38, 0.18)';
-    ctx.shadowBlur = Math.min(22, ry * 0.36);
+    ctx.shadowColor = 'rgba(25, 28, 38, 0.20)';
+    ctx.shadowBlur = Math.min(24, ry * 0.38);
     ctx.shadowOffsetX = 3;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = shadeHex(hex, -12);
+    ctx.shadowOffsetY = 7;
+    ctx.fillStyle = shadeHex(hex, -14);
     buildOrganicStripPath(ctx, rx, ry, phase);
     ctx.fill();
     ctx.restore();
 
-    // Lush impasto body gradient
-    const bodyGrad = ctx.createLinearGradient(-rx * 0.4, -ry, rx * 0.4, ry);
-    bodyGrad.addColorStop(0, shadeHex(hex, 18));
-    bodyGrad.addColorStop(0.45, hex);
-    bodyGrad.addColorStop(0.85, shadeHex(hex, -14));
-    bodyGrad.addColorStop(1, shadeHex(hex, -26));
+    // Smooth 3D dome-like glossy paint body
+    const bodyGrad = ctx.createRadialGradient(-rx * 0.22, -ry * 0.28, Math.min(rx, ry) * 0.08, 0, 0, Math.max(rx, ry) * 1.12);
+    bodyGrad.addColorStop(0, shadeHex(hex, 20));
+    bodyGrad.addColorStop(0.52, hex);
+    bodyGrad.addColorStop(0.86, shadeHex(hex, -14));
+    bodyGrad.addColorStop(1, shadeHex(hex, -28));
     ctx.fillStyle = bodyGrad;
     buildOrganicStripPath(ctx, rx, ry, phase);
     ctx.fill();
 
-    // Horizontal palette-knife impasto ridges
+    // Soft glossy highlights clipped cleanly inside the paint contour
     ctx.save();
-    buildOrganicStripPath(ctx, rx * 0.96, ry * 0.94, phase);
+    buildOrganicStripPath(ctx, rx * 0.97, ry * 0.96, phase);
     ctx.clip();
 
-    const lines = 6;
-    for (let i = 0; i < lines; i++) {
-      const frac = (i / (lines - 1)) * 2 - 1; // -1..1
-      const yOff = frac * ry * 0.62;
-      const curve = Math.sin(phase + i * 1.1) * ry * 0.16;
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-      ctx.lineWidth = Math.max(2, ry * 0.07);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-rx * 0.82, yOff + curve);
-      ctx.quadraticCurveTo(0, yOff - curve, rx * 0.82, yOff + curve * 0.5);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.09)';
-      ctx.lineWidth = Math.max(1.2, ry * 0.04);
-      ctx.beginPath();
-      ctx.moveTo(-rx * 0.80, yOff + curve + 3.5);
-      ctx.quadraticCurveTo(0, yOff - curve + 3.5, rx * 0.80, yOff + curve * 0.5 + 3.5);
-      ctx.stroke();
-    }
-
-    // Wet specular sheen along top edge of spread
-    const sheenGrad = ctx.createLinearGradient(0, -ry, 0, -ry * 0.05);
-    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.44)');
-    sheenGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
+    // Broad creamy top-left wet sheen
+    const sheenGrad = ctx.createRadialGradient(-rx * 0.26, -ry * 0.42, ry * 0.04, -rx * 0.16, -ry * 0.34, rx * 0.72);
+    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+    sheenGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.14)');
     sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sheenGrad;
     ctx.beginPath();
-    ctx.ellipse(-rx * 0.12, -ry * 0.48, rx * 0.65, ry * 0.28, -0.05, 0, Math.PI * 2);
+    ctx.ellipse(-rx * 0.16, -ry * 0.38, rx * 0.56, ry * 0.34, -0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp pinpoint specular reflection on top-left curve
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.32, -ry * 0.48, rx * 0.16, ry * 0.09, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle bottom-right bounce light along the thick paint edge
+    const rimGrad = ctx.createLinearGradient(0, ry * 0.35, 0, ry);
+    rimGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    rimGrad.addColorStop(1, 'rgba(255, 255, 255, 0.16)');
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.ellipse(rx * 0.1, ry * 0.66, rx * 0.62, ry * 0.26, 0.06, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -770,37 +763,27 @@
       const w = this.width;
       const h = this.height;
 
-      // Clean coated artist palette pad paper stretching edge-to-edge
+      // Clean smooth coated artist palette paper (no ruled horizontal lines)
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#FCFBF8');
-      bg.addColorStop(0.5, '#F9F8F4');
-      bg.addColorStop(1, '#F3F1EA');
+      bg.addColorStop(0, '#FDFCFA');
+      bg.addColorStop(0.5, '#FAF9F5');
+      bg.addColorStop(1, '#F5F3EC');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle horizontal paper grain lines
       ctx.save();
-      ctx.strokeStyle = 'rgba(155, 148, 136, 0.06)';
-      ctx.lineWidth = 1;
-      for (let y = 14; y < h; y += 16) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-
       // Soft top & bottom paper-sheet depth shading
-      const topShadow = ctx.createLinearGradient(0, 0, 0, 12);
-      topShadow.addColorStop(0, 'rgba(30, 32, 42, 0.06)');
+      const topShadow = ctx.createLinearGradient(0, 0, 0, 10);
+      topShadow.addColorStop(0, 'rgba(30, 32, 42, 0.05)');
       topShadow.addColorStop(1, 'rgba(30, 32, 42, 0)');
       ctx.fillStyle = topShadow;
-      ctx.fillRect(0, 0, w, 12);
+      ctx.fillRect(0, 0, w, 10);
 
-      const botShadow = ctx.createLinearGradient(0, h - 12, 0, h);
+      const botShadow = ctx.createLinearGradient(0, h - 10, 0, h);
       botShadow.addColorStop(0, 'rgba(30, 32, 42, 0)');
-      botShadow.addColorStop(1, 'rgba(30, 32, 42, 0.06)');
+      botShadow.addColorStop(1, 'rgba(30, 32, 42, 0.05)');
       ctx.fillStyle = botShadow;
-      ctx.fillRect(0, h - 12, w, 12);
+      ctx.fillRect(0, h - 10, w, 10);
       ctx.restore();
 
       // Empty rectangular mixing area prompt
