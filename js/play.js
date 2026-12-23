@@ -213,7 +213,7 @@
       if (state.counts[k] < 0.01) delete state.counts[k];
     });
     state.tossAvailable = false;
-    state.dish.setUniformState(computeMixedHex(), totalUnits());
+    state.dish.animateTossHalf(computeMixedHex(), totalUnits());
     showToast('已倒掉一半顏料！需再次添加顏料並拌勻才能再倒一次');
     updateControlsUI();
   }

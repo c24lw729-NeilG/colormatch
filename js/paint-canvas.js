@@ -72,6 +72,37 @@
       noise.start(now);
     }
 
+    playTossHalf() {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const dur = 0.28;
+      const bufferSize = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const env = Math.sin((i / bufferSize) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(1650, now + dur * 0.65);
+      filter.frequency.exponentialRampToValueAtTime(380, now + dur);
+      filter.Q.value = 1.8;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+    }
+
     playChime(high) {
       const ctx = this.ensureCtx();
       if (!ctx) return;
@@ -341,6 +372,7 @@
       this.pointer = { x: 0, y: 0, active: false, down: false, prevX: 0, prevY: 0, angle: -0.58 };
       this.knifeColor = null;
       this.locked = false;
+      this.tossAnim = null; // active scrape-off animation state
 
       this._raf = null;
       this._bindEvents();
@@ -542,6 +574,7 @@
     setUniformState(hex, totalUnits) {
       this.smears = [];
       this.blobs = [];
+      this.tossAnim = null;
       this.totalUnits = totalUnits || 0;
       if (!hex || totalUnits <= 0) {
         this.spread = null;
@@ -564,6 +597,69 @@
         hex: hex,
         origHex: hex,
       };
+      this._emitState();
+    }
+
+    /**
+     * Play a tactile palette-knife slice & scrape-off animation for "倒掉一半"
+     */
+    animateTossHalf(hex, newUnits) {
+      if (!hex || newUnits <= 0) {
+        this.setUniformState(hex, newUnits);
+        return;
+      }
+      const prevCx = this.spread ? this.spread.cx : this.width / 2;
+      const prevCy = this.spread ? this.spread.cy : this.height / 2;
+      const prevRx = this.spread ? this.spread.rx : this._spreadRx(newUnits * 2);
+      const prevRy = this.spread ? this.spread.ry : this._spreadRy(newUnits * 2);
+
+      this.smears = [];
+      this.blobs = [];
+      this.totalUnits = newUnits;
+      this.targetMixedHex = hex;
+      this.mixProgress = 1;
+      this.needsStir = false;
+      this.knifeColor = hex;
+
+      const targetRx = this._spreadRx(newUnits);
+      const targetRy = this._spreadRy(newUnits);
+      this.spread = {
+        cx: this.width / 2,
+        cy: this.height / 2,
+        rx: targetRx,
+        ry: targetRy,
+        hex: hex,
+        origHex: hex,
+      };
+
+      // Generate small flying paint droplets kicked off by the knife
+      const drops = [];
+      for (let i = 0; i < 6; i++) {
+        drops.push({
+          x: prevCx + prevRx * (0.15 + Math.random() * 0.55),
+          y: prevCy + (Math.random() - 0.5) * prevRy * 1.1,
+          vx: 150 + Math.random() * 190,
+          vy: -35 + Math.random() * 95,
+          r: 4 + Math.random() * 6,
+        });
+      }
+
+      this.tossAnim = {
+        start: performance.now(),
+        duration: 580,
+        hex,
+        prevCx,
+        prevCy,
+        prevRx,
+        prevRy,
+        targetCx: this.width / 2,
+        targetCy: this.height / 2,
+        targetRx,
+        targetRy,
+        drops,
+      };
+
+      this.sound.playTossHalf();
       this._emitState();
     }
 
@@ -773,9 +869,7 @@
       ctx.restore();
     }
 
-    _drawPaletteKnife(ctx) {
-      if (!this.pointer.active || (this.blobs.length === 0 && !this.spread)) return;
-      const { x, y, angle, down } = this.pointer;
+    _drawPaletteKnifeAt(ctx, x, y, angle, down, tipColor) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle + (down ? 0.14 : 0));
@@ -802,8 +896,8 @@
       ctx.fill();
       ctx.restore();
 
-      if (this.knifeColor) {
-        ctx.fillStyle = this.knifeColor;
+      if (tipColor) {
+        ctx.fillStyle = tipColor;
         ctx.beginPath();
         ctx.moveTo(1, 0);
         ctx.quadraticCurveTo(14, -7, 29, -5);
@@ -832,12 +926,142 @@
       ctx.restore();
     }
 
+    _drawPaletteKnife(ctx) {
+      if (this.tossAnim) return;
+      if (!this.pointer.active || (this.blobs.length === 0 && !this.spread)) return;
+      const { x, y, angle, down } = this.pointer;
+      this._drawPaletteKnifeAt(ctx, x, y, angle, down, this.knifeColor);
+    }
+
+    _drawTossHalfAnimation(ctx) {
+      const a = this.tossAnim;
+      const elapsed = performance.now() - a.start;
+      const t = Math.min(1, elapsed / a.duration);
+
+      if (t >= 1) {
+        this.tossAnim = null;
+        return false;
+      }
+
+      const easeOutCubic = (v) => 1 - Math.pow(1 - v, 3);
+      const easeInOut = (v) => (v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2);
+
+      // Phase 1 (0..0.28): Slice down the middle
+      // Phase 2 (0.28..1.0): Scoop right half off the right edge while left half settles cleanly
+      const sliceT = Math.min(1, t / 0.28);
+      const scoopT = t <= 0.28 ? 0 : (t - 0.28) / 0.72;
+      const scoopEase = easeOutCubic(scoopT);
+
+      // 1) Remaining Left Half -> smoothly transitions to new centered half-volume spread
+      ctx.save();
+      if (scoopT < 0.55) {
+        // Clip left side of original spread while separating
+        const sep = easeInOut(scoopT / 0.55);
+        const curCx = a.prevCx - sep * a.prevRx * 0.14;
+        const curRx = a.prevRx + (a.targetRx - a.prevRx) * sep * 0.45;
+        const curRy = a.prevRy + (a.targetRy - a.prevRy) * sep * 0.45;
+        ctx.beginPath();
+        ctx.rect(0, 0, a.prevCx + 2 - sep * 6, this.height);
+        ctx.clip();
+        drawHorizontalPaintSpread(ctx, curCx, a.prevCy, curRx, curRy, a.hex, this.swirlPhase);
+      } else {
+        // Blend smoothly into centered new half-volume spread
+        const settle = easeOutCubic((scoopT - 0.55) / 0.45);
+        const curCx = a.prevCx - (1 - settle) * a.prevRx * 0.22 + (a.targetCx - a.prevCx) * settle;
+        const curRx = a.targetRx * (0.88 + 0.12 * settle);
+        const curRy = a.targetRy * (0.94 + 0.06 * settle);
+        drawHorizontalPaintSpread(ctx, curCx, a.targetCy, curRx, curRy, a.hex, this.swirlPhase);
+      }
+      ctx.restore();
+
+      // 2) Scooped-Off Right Half -> slides off the right edge of the paper!
+      const slideX = scoopEase * (this.width * 0.58 + a.prevRx);
+      const slideY = scoopEase * 34;
+      const rot = scoopEase * 0.24;
+      const fade = Math.max(0, 1 - Math.pow(scoopT, 1.55));
+
+      if (fade > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(a.prevCx + slideX, a.prevCy + slideY);
+        ctx.rotate(rot);
+        ctx.translate(-a.prevCx, -a.prevCy);
+
+        // Clip right half of original spread
+        ctx.beginPath();
+        ctx.rect(a.prevCx - 1, 0, this.width + a.prevRx, this.height);
+        ctx.clip();
+        drawHorizontalPaintSpread(ctx, a.prevCx, a.prevCy, a.prevRx, a.prevRy, a.hex, this.swirlPhase);
+        ctx.restore();
+      }
+
+      // 3) Crisp cut line flash during Phase 1
+      if (sliceT > 0.05 && scoopT < 0.25) {
+        const lineAlpha = (1 - scoopT / 0.25) * 0.7;
+        const cutTop = a.prevCy - a.prevRy * 1.15;
+        const cutBot = cutTop + a.prevRy * 2.3 * easeOutCubic(sliceT);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${lineAlpha})`;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.prevCx, cutTop);
+        ctx.lineTo(a.prevCx, cutBot);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4) Flying glossy paint droplets kicked off to the right
+      if (scoopT > 0.02) {
+        for (const d of a.drops) {
+          const dx = d.x + d.vx * scoopEase;
+          const dy = d.y + d.vy * scoopEase + 48 * scoopT * scoopT;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - scoopT * 1.15);
+          ctx.fillStyle = a.hex;
+          ctx.beginPath();
+          ctx.arc(dx, dy, d.r * (1 - scoopT * 0.45), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath();
+          ctx.arc(dx - d.r * 0.25, dy - d.r * 0.25, d.r * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 5) Animated Metallic Palette Knife performing the slice & scoop!
+      let kx, ky, kAngle;
+      if (t <= 0.28) {
+        const s = easeInOut(sliceT);
+        kx = a.prevCx + 2;
+        ky = a.prevCy - a.prevRy * 1.25 + s * a.prevRy * 1.45;
+        kAngle = -0.78 + s * 0.22;
+      } else {
+        kx = a.prevCx + 6 + slideX * 0.96;
+        ky = a.prevCy + a.prevRy * 0.2 + slideY * 0.9;
+        kAngle = -0.56 + scoopEase * 0.34;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - Math.pow(Math.max(0, scoopT - 0.55) / 0.45, 2));
+      this._drawPaletteKnifeAt(ctx, kx, ky, kAngle, true, a.hex);
+      ctx.restore();
+
+      return true;
+    }
+
     _loop() {
       const ctx = this.ctx;
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
       this._drawPaper(ctx);
+
+      if (this.tossAnim && this._drawTossHalfAnimation(ctx)) {
+        ctx.restore();
+        this._raf = requestAnimationFrame(() => this._loop());
+        return;
+      }
 
       // Draw knife smear strokes spread across the horizontal paper
       for (const s of this.smears) {
